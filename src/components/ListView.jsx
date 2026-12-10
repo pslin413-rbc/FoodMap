@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { placeStatus, VERDICTS, PRICES, distanceKm, fmtDist, getPosition } from '../utils'
+import { placeStatus, VERDICTS, PRICES, distanceKm, fmtDist, getPosition, openStatus } from '../utils'
 
 export default function ListView({ places, catMap, onSelect }) {
   const [sort, setSort] = useState('new')
@@ -56,6 +56,7 @@ export default function ListView({ places, catMap, onSelect }) {
               </div>
               <div className="muted small">{[cat?.name, PRICES[p.price_level]?.label, d != null && fmtDist(d), p.address].filter(Boolean).join(' · ')}</div>
               {!!p.tags?.length && <div className="chips">{p.tags.map(t => <span key={t} className="chip">#{t}</span>)}</div>}
+              {(() => { const h = openStatus(p.opening_hours); return h && <div className={'small hours-status ' + (h.open ? 'open' : 'closed')}>🕒 {h.text}</div> })()}
               {!!p.must_try?.length && <div className="note-preview">👍 {p.must_try.join('、')}</div>}
               {p.note && <div className="note-preview">{p.note}</div>}
             </div>

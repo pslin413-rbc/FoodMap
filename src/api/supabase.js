@@ -1,3 +1,4 @@
+import { geocode } from '../utils'
 import { createClient } from '@supabase/supabase-js'
 
 export function createSupabaseApi(url, key) {
@@ -68,7 +69,7 @@ export function createSupabaseApi(url, key) {
       return ok(await sb.from('places').select('*, reviews(*)').eq('group_id', gid).order('created_at', { ascending: false }))
     },
     async savePlace(p) {
-      const row = { group_id: p.group_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng, category_id: p.category_id, tags: p.tags, note: p.note, url: p.url, price_level: p.price_level || null, must_try: p.must_try || [], avoid: p.avoid || [] }
+      const row = { group_id: p.group_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng, category_id: p.category_id, tags: p.tags, note: p.note, url: p.url, price_level: p.price_level || null, must_try: p.must_try || [], avoid: p.avoid || [], google_place_id: p.google_place_id || null, google_rating: p.google_rating ?? null, opening_hours: p.opening_hours || null }
       if (p.id) return ok(await sb.from('places').update({ ...row, updated_at: new Date().toISOString() }).eq('id', p.id).select().single())
       return ok(await sb.from('places').insert({ ...row, created_by: await uid() }).select().single())
     },
@@ -77,6 +78,15 @@ export function createSupabaseApi(url, key) {
       ok(await sb.from('reviews').upsert({ place_id: place.id, group_id: place.group_id, user_id: await uid(), verdict: r.verdict, comment: r.comment, visited_at: r.visited_at, updated_at: new Date().toISOString() }))
     },
     async deleteReview(placeId) { ok(await sb.from('reviews').delete().eq('place_id', placeId).eq('user_id', await uid())) },
+
+    // 先用 Google 地圖（透過 Edge Function），還沒設定好就退回 OpenStreetMap
+    async searchPlaces(q, near) {
+      try {
+        const { data, error } = await sb.functions.invoke('places', { body: { q, lat: near?.lat, lng: near?.lng } })
+        if (!error && data?.places) return { source: 'google', results: data.places }
+      } catch { /* 改用 OSM */ }
+      return { source: 'osm', results: await geocode(q, near) }
+    },
 
     subscribe(gid, cb) {
       const ch = sb.channel('g-' + gid)

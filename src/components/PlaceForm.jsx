@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet'
-import { geocode, getPosition, parseGoogleMapsUrl } from '../utils'
+import { getPosition, parseGoogleMapsUrl, guessCategory } from '../utils'
+import { api } from '../api'
 import { pinIcon } from './MapView'
 import ChipInput from './ChipInput'
 import { PRICES } from '../utils'
@@ -45,10 +46,20 @@ export default function PlaceForm({ initial, categories, tags: allTags, onCancel
     }
     if (/^https?:\/\//.test(text)) { setErr('短網址抓不到位置：請先在瀏覽器打開它，再複製網址列的完整網址；或直接搜尋店名'); return }
     setSearching(true)
-    try { const r = await geocode(text, pos || TAIPEI); setResults(r); if (!r.length) setErr('找不到，換個關鍵字或直接在地圖上點') }
+    try { const { results: r } = await api.searchPlaces(text, pos || TAIPEI); setResults(r); if (!r.length) setErr('找不到，換個關鍵字或直接在地圖上點') }
     catch (e) { setErr(e.message) } finally { setSearching(false) }
   }
-  const choose = r => { setF(x => ({ ...x, name: x.name || r.name, address: r.address, lat: r.lat, lng: r.lng })); setResults([]); setQ('') }
+  const choose = r => {
+    setF(x => ({
+      ...x, name: x.name || r.name, address: r.address, lat: r.lat, lng: r.lng,
+      ...(r.google_place_id ? {
+        google_place_id: r.google_place_id, google_rating: r.google_rating, opening_hours: r.opening_hours,
+        price_level: x.price_level || r.price_level || null, url: x.url || r.url,
+        category_id: x.category_id || guessCategory(`${r.name} ${r.type}`, categories)
+      } : {})
+    }))
+    setResults([]); setQ('')
+  }
   const here = async () => { try { setPos(await getPosition()) } catch (e) { setErr(e.message) } }
 
   const addTag = t => {
@@ -87,7 +98,13 @@ export default function PlaceForm({ initial, categories, tags: allTags, onCancel
           </div>
           {!!results.length && (
             <ul className="results">
-              {results.map((r, i) => <li key={i} onClick={() => choose(r)}><b>{r.name}</b><span className="muted small">{r.address}</span></li>)}
+              {results.map((r, i) => (
+                <li key={i} onClick={() => choose(r)}>
+                  <b>{r.name}</b>
+                  {(r.google_rating || r.type) && <span className="small">{[r.google_rating && `⭐ ${r.google_rating}${r.google_rating_count ? `（${r.google_rating_count}）` : ''}`, r.type].filter(Boolean).join(' · ')}</span>}
+                  <span className="muted small">{r.address}</span>
+                </li>
+              ))}
             </ul>
           )}
           <div className="picker">

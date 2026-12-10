@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { api } from '../api'
-import { VERDICTS, PRICES, placeStatus, navUrl } from '../utils'
+import { VERDICTS, PRICES, placeStatus, navUrl, openStatus } from '../utils'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -9,6 +9,8 @@ export default function PlaceDetail({ place, cat, user, memberName, onClose, onE
   const others = (place.reviews || []).filter(r => r.user_id !== user.id)
   const st = placeStatus(place)
   const [editing, setEditing] = useState(false)
+  const [showHours, setShowHours] = useState(false)
+  const hours = useMemo(() => openStatus(place.opening_hours), [place.opening_hours])
   const [rv, setRv] = useState({ verdict: mine?.verdict || 'good', comment: mine?.comment || '', visited_at: mine?.visited_at || today() })
 
   const saveReview = async () => {
@@ -45,6 +47,15 @@ export default function PlaceDetail({ place, cat, user, memberName, onClose, onE
             {st.eaten && <span className="muted small">😋 {st.counts.good}　😐 {st.counts.ok}　👎 {st.counts.bad}</span>}
           </div>
           {place.address && <p>📍 {place.address}</p>}
+          {(hours || place.google_rating) && (
+            <div className="hours">
+              {hours && <button className={'link hours-status ' + (hours.open ? 'open' : 'closed')} onClick={() => setShowHours(s => !s)}>🕒 {hours.text} {showHours ? '▴' : '▾'}</button>}
+              {place.google_rating && <span className="muted small">Google ⭐ {place.google_rating}</span>}
+            </div>
+          )}
+          {showHours && !!place.opening_hours?.weekday?.length && (
+            <ul className="week">{place.opening_hours.weekday.map(d => <li key={d}>{d}</li>)}</ul>
+          )}
           {!!place.tags?.length && <div className="chips">{place.tags.map(t => <span key={t} className="chip">#{t}</span>)}</div>}
           {!!place.must_try?.length && (
             <div className="dish good"><b>👍 必點</b><div className="chips">{place.must_try.map(t => <span key={t} className="chip on good">{t}</span>)}</div></div>

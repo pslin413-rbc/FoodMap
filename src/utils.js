@@ -64,3 +64,46 @@ export function getPosition() {
 export const inviteLink = code => `${location.origin}${location.pathname}#/join/${code}`
 
 export const PRICES = { 1: { label: '$', hint: '200 以下' }, 2: { label: '$$', hint: '200–500' }, 3: { label: '$$$', hint: '500–1000' }, 4: { label: '$$$$', hint: '1000 以上' } }
+
+// 依 Google 的營業時段判斷現在有沒有開
+export function openStatus(h, now = new Date()) {
+  const periods = h?.periods
+  if (!periods?.length) return null
+  if (periods.length === 1 && !periods[0].close) return { open: true, text: '24 小時營業' }
+  const W = 7 * 1440
+  const m = now.getDay() * 1440 + now.getHours() * 60 + now.getMinutes()
+  const toM = t => t.day * 1440 + t.hour * 60 + (t.minute || 0)
+  let nextOpen = null
+  for (const p of periods) {
+    if (!p.open || !p.close) continue
+    const o = toM(p.open)
+    let c = toM(p.close); if (c <= o) c += W
+    const mm = m < o ? m + W : m
+    if ((m >= o && m < c) || (mm >= o && mm < c)) {
+      const left = (m >= o ? c - m : c - mm)
+      const ct = `${String(p.close.hour).padStart(2, '0')}:${String(p.close.minute || 0).padStart(2, '0')}`
+      return { open: true, text: left <= 60 ? `營業中・${ct} 打烊（快關了）` : `營業中・${ct} 打烊` }
+    }
+    const until = (o - m + W) % W
+    if (nextOpen == null || until < nextOpen.until) nextOpen = { until, p }
+  }
+  const todayHas = periods.some(p => p.open?.day === now.getDay())
+  if (!nextOpen) return { open: false, text: '休息中' }
+  const t = nextOpen.p.open
+  const time = `${String(t.hour).padStart(2, '0')}:${String(t.minute || 0).padStart(2, '0')}`
+  const days = ['日', '一', '二', '三', '四', '五', '六']
+  const when = nextOpen.until < 1440 && t.day === now.getDay() ? `今天 ${time}` : `週${days[t.day]} ${time}`
+  return { open: false, text: (todayHas ? '休息中' : '今天公休') + `・${when} 開門` }
+}
+
+const CAT_HINTS = [
+  ['義大利麵', /義大利|pasta|義式/i], ['Pizza', /pizza|披薩|比薩/i], ['漢堡', /漢堡|burger/i], ['拉麵', /拉麵|ramen/i],
+  ['壽司/日料', /壽司|日本|日式|丼|sushi|居酒屋|japanese/i], ['火鍋', /火鍋|鍋物|涮涮|麻辣鍋|hot ?pot/i],
+  ['燒肉/燒烤', /燒肉|燒烤|烤肉|bbq|牛排|steak/i], ['早午餐', /早午餐|brunch|早餐/i], ['咖啡廳', /咖啡|cafe|coffee/i],
+  ['甜點', /甜點|蛋糕|dessert|bakery|麵包|冰/i], ['飲料', /飲料|茶|tea|手搖|juice/i], ['韓式', /韓|korean/i],
+  ['東南亞', /泰|越南|印度|南洋|thai|vietnam|indian/i], ['素食', /素食|蔬食|vegetarian|vegan/i], ['小吃', /小吃|麵線|滷肉飯|牛肉麵|夜市|餃|包子/i]
+]
+export function guessCategory(text, categories) {
+  for (const [name, re] of CAT_HINTS) if (re.test(text)) return categories.find(c => c.name === name)?.id || ''
+  return ''
+}

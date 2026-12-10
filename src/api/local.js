@@ -1,5 +1,6 @@
 // 試玩模式：沒有設定 Supabase 時，資料存在這台裝置的 localStorage
 import { DEFAULT_CATEGORIES } from './defaults'
+import { geocode } from '../utils'
 
 const KEY = 'foodmap-demo-v1'
 const uuid = () => crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)
@@ -85,6 +86,8 @@ export function createLocalApi() {
       save(); notify()
     },
     async deleteReview(placeId) { db.reviews = db.reviews.filter(x => !(x.place_id === placeId && x.user_id === me())); save(); notify() },
+
+    async searchPlaces(q, near) { return { source: 'osm', results: await geocode(q, near) } },
 
     subscribe(gid, cb) { listeners.add(cb); return () => listeners.delete(cb) }
   }
