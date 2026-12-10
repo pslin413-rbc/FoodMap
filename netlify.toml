@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Supabase publishable key 本來就是公開在網頁裡的，可以放在這裡
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_SUPABASE_URL = "https://quuxydbsqkgprvuumznc.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_GvAI63XfTCLzlFi397qKTw_JrioxdRU"
