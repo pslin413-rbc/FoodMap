@@ -81,11 +81,15 @@ export function createSupabaseApi(url, key) {
 
     // 先用 Google 地圖（透過 Edge Function），還沒設定好就退回 OpenStreetMap
     async searchPlaces(q, near) {
+      let reason = ''
       try {
         const { data, error } = await sb.functions.invoke('places', { body: { q, lat: near?.lat, lng: near?.lng } })
         if (!error && data?.places) return { source: 'google', results: data.places }
-      } catch { /* 改用 OSM */ }
-      return { source: 'osm', results: await geocode(q, near) }
+        reason = data?.error || error?.message || '未知錯誤'
+        if (error?.context?.json) { const b = await error.context.json().catch(() => null); if (b?.error) reason = b.error }
+        if (error?.context?.status) reason = `${error.context.status} ${reason}`
+      } catch (e) { reason = e.message }
+      return { source: 'osm', reason, results: await geocode(q, near) }
     },
 
     subscribe(gid, cb) {

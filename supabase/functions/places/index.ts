@@ -3,11 +3,14 @@
 //   SEARCHAPI_KEY          → 用 SearchApi.io 的 google_maps 搜尋
 //   GOOGLE_PLACES_API_KEY  → 用 Google 官方 Places API (New)
 
-const cors = {
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const corsFor = (req: Request) => ({
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': req.headers.get('Access-Control-Request-Headers') ||
+    'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS'
-}
+})
 
 type Time = { day: number; hour: number; minute: number }
 type Period = { open: Time; close?: Time }
@@ -150,9 +153,19 @@ async function viaGoogle(key: string, q: string, lat?: number, lng?: number): Pr
 // ---------- 入口 ----------
 
 Deno.serve(async req => {
+  const cors = corsFor(req)
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+  // 只讓登入的使用者使用，避免額度被別人用掉
+  const auth = req.headers.get('Authorization') || ''
+  const url = Deno.env.get('SUPABASE_URL'), anon = Deno.env.get('SUPABASE_ANON_KEY')
+  if (url && anon) {
+    const sb = createClient(url, anon, { global: { headers: { Authorization: auth } } })
+    const { data } = await sb.auth.getUser(auth.replace(/^Bearer\s+/i, ''))
+    if (!data?.user) return json({ error: '請先登入' }, 401)
+  }
 
   const { q, lat, lng } = await req.json().catch(() => ({}))
   if (!q || typeof q !== 'string' || q.length > 120) return json({ error: '請輸入搜尋文字' }, 400)

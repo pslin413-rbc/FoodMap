@@ -46,7 +46,12 @@ export default function PlaceForm({ initial, categories, tags: allTags, onCancel
     }
     if (/^https?:\/\//.test(text)) { setErr('短網址抓不到位置：請先在瀏覽器打開它，再複製網址列的完整網址；或直接搜尋店名'); return }
     setSearching(true)
-    try { const { results: r } = await api.searchPlaces(text, pos || TAIPEI); setResults(r); if (!r.length) setErr('找不到，換個關鍵字或直接在地圖上點') }
+    try {
+      const { results: r, reason } = await api.searchPlaces(text, pos)
+      setResults(r)
+      if (!r.length) setErr('找不到，換個關鍵字或直接在地圖上點')
+      else if (reason) setErr(`Google 搜尋沒成功（${reason}），先用 OpenStreetMap 的結果`)
+    }
     catch (e) { setErr(e.message) } finally { setSearching(false) }
   }
   const choose = r => {
