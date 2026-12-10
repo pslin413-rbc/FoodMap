@@ -65,6 +65,9 @@ create table if not exists public.places (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.places add column if not exists price_level smallint check (price_level between 1 and 4);
+alter table public.places add column if not exists must_try text[] not null default '{}';
+alter table public.places add column if not exists avoid text[] not null default '{}';
 create index if not exists places_group_idx on public.places(group_id);
 
 -- 吃過的評價：每人每家一筆

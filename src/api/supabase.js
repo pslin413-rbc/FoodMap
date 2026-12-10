@@ -68,7 +68,7 @@ export function createSupabaseApi(url, key) {
       return ok(await sb.from('places').select('*, reviews(*)').eq('group_id', gid).order('created_at', { ascending: false }))
     },
     async savePlace(p) {
-      const row = { group_id: p.group_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng, category_id: p.category_id, tags: p.tags, note: p.note, url: p.url }
+      const row = { group_id: p.group_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng, category_id: p.category_id, tags: p.tags, note: p.note, url: p.url, price_level: p.price_level || null, must_try: p.must_try || [], avoid: p.avoid || [] }
       if (p.id) return ok(await sb.from('places').update({ ...row, updated_at: new Date().toISOString() }).eq('id', p.id).select().single())
       return ok(await sb.from('places').insert({ ...row, created_by: await uid() }).select().single())
     },

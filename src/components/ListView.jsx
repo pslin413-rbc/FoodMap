@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { placeStatus, VERDICTS, distanceKm, fmtDist, getPosition } from '../utils'
+import { placeStatus, VERDICTS, PRICES, distanceKm, fmtDist, getPosition } from '../utils'
 
 export default function ListView({ places, catMap, onSelect }) {
   const [sort, setSort] = useState('new')
@@ -54,8 +54,9 @@ export default function ListView({ places, catMap, onSelect }) {
                   ? <span className="status" style={{ background: VERDICTS[st.verdict].color }}>{VERDICTS[st.verdict].emoji} {VERDICTS[st.verdict].label}</span>
                   : <span className="status want">想吃</span>}
               </div>
-              <div className="muted small">{[cat?.name, d != null && fmtDist(d), p.address].filter(Boolean).join(' · ')}</div>
+              <div className="muted small">{[cat?.name, PRICES[p.price_level]?.label, d != null && fmtDist(d), p.address].filter(Boolean).join(' · ')}</div>
               {!!p.tags?.length && <div className="chips">{p.tags.map(t => <span key={t} className="chip">#{t}</span>)}</div>}
+              {!!p.must_try?.length && <div className="note-preview">👍 {p.must_try.join('、')}</div>}
               {p.note && <div className="note-preview">{p.note}</div>}
             </div>
           </div>

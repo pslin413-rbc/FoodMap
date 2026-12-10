@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet'
 import { geocode, getPosition, parseGoogleMapsUrl } from '../utils'
 import { pinIcon } from './MapView'
+import ChipInput from './ChipInput'
+import { PRICES } from '../utils'
 
 const TAIPEI = { lat: 25.0418, lng: 121.5440 }
 
@@ -21,7 +23,7 @@ function Recenter({ pos }) {
 }
 
 export default function PlaceForm({ initial, categories, tags: allTags, onCancel, onSave, onAddCategory }) {
-  const [f, setF] = useState({ name: '', address: '', lat: null, lng: null, category_id: '', tags: [], note: '', url: '', ...initial })
+  const [f, setF] = useState({ name: '', address: '', lat: null, lng: null, category_id: '', tags: [], must_try: [], avoid: [], price_level: null, note: '', url: '', ...initial })
   const [q, setQ] = useState('')
   const [results, setResults] = useState([])
   const [searching, setSearching] = useState(false)
@@ -125,6 +127,21 @@ export default function PlaceForm({ initial, categories, tags: allTags, onCancel
               {allTags.filter(t => !f.tags.includes(t)).map(t => <span key={t} className="chip" onClick={() => addTag(t)}>+ {t}</span>)}
             </div>
           )}
+
+          <label>價位（每人）</label>
+          <div className="price-row">
+            {Object.entries(PRICES).map(([k, v]) => (
+              <button type="button" key={k} className={'price' + (f.price_level === +k ? ' on' : '')}
+                onClick={() => set('price_level', f.price_level === +k ? null : +k)}>
+                <b>{v.label}</b><span>{v.hint}</span>
+              </button>
+            ))}
+          </div>
+
+          <label>👍 必點</label>
+          <ChipInput value={f.must_try || []} onChange={v => set('must_try', v)} placeholder="輸入品項後按 Enter，例如：青醬蛤蜊麵" tone="good" />
+          <label>💣 雷品項</label>
+          <ChipInput value={f.avoid || []} onChange={v => set('avoid', v)} placeholder="不推薦的品項" tone="bad" />
 
           <label>備註</label>
           <textarea rows={3} value={f.note} onChange={e => set('note', e.target.value)} placeholder="必點、營業時間、要訂位…" />

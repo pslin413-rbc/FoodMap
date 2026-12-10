@@ -62,3 +62,5 @@ export function getPosition() {
 }
 
 export const inviteLink = code => `${location.origin}${location.pathname}#/join/${code}`
+
+export const PRICES = { 1: { label: '$', hint: '200 以下' }, 2: { label: '$$', hint: '200–500' }, 3: { label: '$$$', hint: '500–1000' }, 4: { label: '$$$$', hint: '1000 以上' } }

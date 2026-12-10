@@ -9,7 +9,7 @@ import Filters from './components/Filters'
 import PlaceForm from './components/PlaceForm'
 import PlaceDetail from './components/PlaceDetail'
 
-const EMPTY_FILTER = { q: '', category: '', tag: '', status: 'all' }
+const EMPTY_FILTER = { q: '', category: '', tag: '', price: '', status: 'all' }
 
 // 邀請連結 #/join/邀請碼：先記下來，登入完成後再加入
 const joinMatch = location.hash.match(/#\/join\/([\w-]+)/)
@@ -80,10 +80,11 @@ export default function App() {
       const st = placeStatus(p)
       if (filter.category && p.category_id !== filter.category) return false
       if (filter.tag && !(p.tags || []).includes(filter.tag)) return false
+      if (filter.price && p.price_level !== +filter.price) return false
       if (filter.status === 'want' && st.eaten) return false
       if (filter.status === 'eaten' && !st.eaten) return false
       if (['good', 'ok', 'bad'].includes(filter.status) && st.verdict !== filter.status) return false
-      if (q && ![p.name, p.address, p.note, ...(p.tags || [])].join(' ').toLowerCase().includes(q)) return false
+      if (q && ![p.name, p.address, p.note, ...(p.tags || []), ...(p.must_try || []), ...(p.avoid || [])].join(' ').toLowerCase().includes(q)) return false
       return true
     })
   }, [places, filter])

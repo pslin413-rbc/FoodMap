@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { VERDICTS, placeStatus, navUrl } from '../utils'
+import { VERDICTS, PRICES, placeStatus, navUrl } from '../utils'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -35,7 +35,7 @@ export default function PlaceDetail({ place, cat, user, memberName, onClose, onE
             <span className="big-emoji">{cat?.emoji || '🍽️'}</span>
             <div>
               <h2>{place.name}</h2>
-              <div className="muted small">{cat?.name || '未分類'}</div>
+              <div className="muted small">{[cat?.name || '未分類', PRICES[place.price_level] && `${PRICES[place.price_level].label}（${PRICES[place.price_level].hint}）`].filter(Boolean).join(' · ')}</div>
             </div>
           </div>
           <div className="row wrap">
@@ -46,6 +46,12 @@ export default function PlaceDetail({ place, cat, user, memberName, onClose, onE
           </div>
           {place.address && <p>📍 {place.address}</p>}
           {!!place.tags?.length && <div className="chips">{place.tags.map(t => <span key={t} className="chip">#{t}</span>)}</div>}
+          {!!place.must_try?.length && (
+            <div className="dish good"><b>👍 必點</b><div className="chips">{place.must_try.map(t => <span key={t} className="chip on good">{t}</span>)}</div></div>
+          )}
+          {!!place.avoid?.length && (
+            <div className="dish bad"><b>💣 雷品項</b><div className="chips">{place.avoid.map(t => <span key={t} className="chip on bad">{t}</span>)}</div></div>
+          )}
           {place.note && <div className="note">{place.note}</div>}
 
           <div className="row wrap">

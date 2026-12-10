@@ -1,8 +1,10 @@
+import { PRICES } from '../utils'
+
 const STATUS = [['all', '全部'], ['want', '想吃'], ['eaten', '吃過'], ['good', '😋 好吃'], ['ok', '😐 普通'], ['bad', '👎 不好吃']]
 
 export default function Filters({ filter, setFilter, categories, tags, count, total }) {
   const set = (k, v) => setFilter(f => ({ ...f, [k]: v }))
-  const active = filter.category || filter.tag || filter.status !== 'all' || filter.q
+  const active = filter.category || filter.tag || filter.price || filter.status !== 'all' || filter.q
   return (
     <div className="filters">
       <input className="search" type="search" value={filter.q} onChange={e => set('q', e.target.value)} placeholder="🔍 搜尋店名、地址、備註、標籤" />
@@ -20,7 +22,11 @@ export default function Filters({ filter, setFilter, categories, tags, count, to
           <option value="">所有標籤</option>
           {tags.map(t => <option key={t} value={t}>#{t}</option>)}
         </select>
-        {active && <button className="pill" onClick={() => setFilter({ q: '', category: '', tag: '', status: 'all' })}>清除</button>}
+        <select value={filter.price} onChange={e => set('price', e.target.value)} className={filter.price ? 'on' : ''}>
+          <option value="">所有價位</option>
+          {Object.entries(PRICES).map(([k, v]) => <option key={k} value={k}>{v.label} {v.hint}</option>)}
+        </select>
+        {active && <button className="pill" onClick={() => setFilter({ q: '', category: '', tag: '', price: '', status: 'all' })}>清除</button>}
         <span className="muted small count">{count}/{total}</span>
       </div>
     </div>
