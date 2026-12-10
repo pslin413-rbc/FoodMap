@@ -37,7 +37,7 @@ export function parseGoogleMapsUrl(text) {
 
 // 用 OpenStreetMap 的免費地址搜尋
 export async function geocode(q, near) {
-  const params = new URLSearchParams({ q, format: 'json', limit: '6', 'accept-language': 'zh-TW', addressdetails: '0' })
+  const params = new URLSearchParams({ q, format: 'json', limit: '6', 'accept-language': 'zh-TW', addressdetails: '0', countrycodes: 'tw' })
   if (near) params.set('viewbox', [near.lng - 0.3, near.lat + 0.3, near.lng + 0.3, near.lat - 0.3].join(','))
   const res = await fetch('https://nominatim.openstreetmap.org/search?' + params)
   if (!res.ok) throw new Error('搜尋失敗')

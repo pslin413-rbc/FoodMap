@@ -28,6 +28,7 @@ export default function PlaceForm({ initial, categories, tags: allTags, onCancel
   const [q, setQ] = useState('')
   const [results, setResults] = useState([])
   const [searching, setSearching] = useState(false)
+  const [searchNote, setSearchNote] = useState('')
   const [tagInput, setTagInput] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -50,7 +51,7 @@ export default function PlaceForm({ initial, categories, tags: allTags, onCancel
       const { results: r, reason } = await api.searchPlaces(text, pos)
       setResults(r)
       if (!r.length) setErr('找不到，換個關鍵字或直接在地圖上點')
-      else if (reason) setErr(`Google 搜尋沒成功（${reason}），先用 OpenStreetMap 的結果`)
+      setSearchNote(reason ? `⚠️ Google 搜尋沒成功（${reason}），下面是 OpenStreetMap 的結果` : '')
     }
     catch (e) { setErr(e.message) } finally { setSearching(false) }
   }
@@ -101,6 +102,7 @@ export default function PlaceForm({ initial, categories, tags: allTags, onCancel
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); search() } }} />
             <button type="button" className="btn small" onClick={search} disabled={searching}>{searching ? '…' : '搜尋'}</button>
           </div>
+          {searchNote && <p className="error small">{searchNote}</p>}
           {!!results.length && (
             <ul className="results">
               {results.map((r, i) => (
