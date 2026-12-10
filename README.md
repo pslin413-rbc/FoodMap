@@ -52,15 +52,25 @@ npm run dev
 
 設定好之後，新增店家時搜尋店名，會直接從 Google 地圖帶入地址、座標、價位、評分和營業時間，分類也會自動猜好。沒有設定的話會用 OpenStreetMap 搜尋。
 
-**1. 申請 Google API key**
+搜尋來源二選一：
+
+**方案 A：SearchApi.io（不用綁信用卡，最簡單）**
+1. 到 https://www.searchapi.io 註冊，註冊後有免費額度
+2. 在 Dashboard 複製你的 API key
+3. 到下方「放到 Supabase」，Secret 名稱用 `SEARCHAPI_KEY`
+
+**方案 B：Google 官方 Places API**
 1. 到 https://console.cloud.google.com 建立一個專案
 2. 左上選單 →「帳單」，綁定信用卡（Places API 每月有免費額度，自己和朋友用通常不會超過）
 3. 「API 和服務」→「程式庫」，搜尋 **Places API (New)** →「啟用」
 4. 「API 和服務」→「憑證」→「建立憑證」→「API 金鑰」；建立後點進去，在「API 限制」只勾 Places API (New)
 5. 建議：「API 和服務」→ Places API (New) →「配額」，把每日請求上限設成 30 之類的小數字，就保證不會超出免費額度
+6. Secret 名稱用 `GOOGLE_PLACES_API_KEY`
+
+兩個都設定的話會優先用 SearchApi。
 
 **2. 放到 Supabase**
-1. Supabase 左側 **Edge Functions → Secrets**，新增 `GOOGLE_PLACES_API_KEY`，值貼上剛剛的 key
+1. Supabase 左側 **Edge Functions → Secrets**，新增上面說的 Secret 名稱，值貼上你的 key
 2. **Edge Functions → Deploy a new function → Via Editor**，名稱填 `places`，把 `supabase/functions/places/index.ts` 的內容整份貼上 → Deploy
 
 ## 資料庫更新
