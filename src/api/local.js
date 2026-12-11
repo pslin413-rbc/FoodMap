@@ -11,8 +11,8 @@ function load() {
 }
 
 export function createLocalApi() {
-  let db = load() || { user: null, groups: [], members: [], categories: [], places: [], reviews: [], votes: [], photos: [] }
-  db.votes ||= []; db.photos ||= []
+  let db = load() || { user: null, groups: [], members: [], categories: [], places: [], reviews: [], votes: [], photos: [], visits: [] }
+  db.votes ||= []; db.photos ||= []; db.visits ||= []
   const save = () => {
     try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { throw new Error('試玩模式的儲存空間滿了，照片請少放幾張') }
   }
@@ -28,7 +28,7 @@ export function createLocalApi() {
       db.user = { id: uuid(), email: '', display_name: name || '我' }
       save()
     },
-    async signOut() { localStorage.removeItem(KEY); db = load() || { user: null, groups: [], members: [], categories: [], places: [], reviews: [], votes: [], photos: [] } },
+    async signOut() { localStorage.removeItem(KEY); db = load() || { user: null, groups: [], members: [], categories: [], places: [], reviews: [], votes: [], photos: [], visits: [] } },
     async updateProfile(display_name) { db.user.display_name = display_name; save() },
 
     async listGroups() {
@@ -69,7 +69,7 @@ export function createLocalApi() {
 
     async listPlaces(gid) {
       return db.places.filter(p => p.group_id === gid)
-        .map(p => ({ ...p, reviews: db.reviews.filter(r => r.place_id === p.id), votes: db.votes.filter(v => v.place_id === p.id), place_photos: db.photos.filter(f => f.place_id === p.id) }))
+        .map(p => ({ ...p, reviews: db.reviews.filter(r => r.place_id === p.id), votes: db.votes.filter(v => v.place_id === p.id), place_photos: db.photos.filter(f => f.place_id === p.id), visits: db.visits.filter(v => v.place_id === p.id) }))
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
     },
     async savePlace(p) {
@@ -82,7 +82,7 @@ export function createLocalApi() {
       }
       save(); notify()
     },
-    async deletePlace(id) { db.places = db.places.filter(p => p.id !== id); db.reviews = db.reviews.filter(r => r.place_id !== id); save(); notify() },
+    async deletePlace(id) { db.places = db.places.filter(p => p.id !== id); db.reviews = db.reviews.filter(r => r.place_id !== id); db.visits = db.visits.filter(v => v.place_id !== id); save(); notify() },
     async saveReview(place, r) {
       db.reviews = db.reviews.filter(x => !(x.place_id === place.id && x.user_id === me()))
       db.reviews.push({ place_id: place.id, group_id: place.group_id, user_id: me(), ...r, updated_at: new Date().toISOString() })
@@ -92,6 +92,10 @@ export function createLocalApi() {
 
     async searchPlaces(q, near) { return { source: 'osm', results: await geocode(q, near) } },
 
+    async addVisit(place, visited_at) {
+      db.visits.push({ id: uuid(), place_id: place.id, group_id: place.group_id, user_id: me(), visited_at }); save(); notify()
+    },
+    async deleteVisit(id) { db.visits = db.visits.filter(v => v.id !== id); save(); notify() },
     async setVote(place, on) {
       db.votes = db.votes.filter(v => !(v.place_id === place.id && v.user_id === me()))
       if (on) db.votes.push({ place_id: place.id, group_id: place.group_id, user_id: me() })

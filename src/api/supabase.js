@@ -82,7 +82,7 @@ export function createSupabaseApi(url, key) {
 
     async listPlaces(gid) {
       return cached('places:' + gid, async () => ok(await sb.from('places')
-        .select('*, reviews(*), votes(user_id), place_photos(id, path, user_id, created_at)')
+        .select('*, reviews(*), votes(user_id), place_photos(id, path, user_id, created_at), visits(id, user_id, visited_at)')
         .eq('group_id', gid).order('created_at', { ascending: false })))
     },
     async savePlace(p) {
@@ -95,6 +95,11 @@ export function createSupabaseApi(url, key) {
       ok(await sb.from('reviews').upsert({ place_id: place.id, group_id: place.group_id, user_id: await uid(), verdict: r.verdict, comment: r.comment, visited_at: r.visited_at, updated_at: new Date().toISOString() }))
     },
     async deleteReview(placeId) { ok(await sb.from('reviews').delete().eq('place_id', placeId).eq('user_id', await uid())) },
+
+    async addVisit(place, visited_at) {
+      ok(await sb.from('visits').insert({ place_id: place.id, group_id: place.group_id, user_id: await uid(), visited_at }))
+    },
+    async deleteVisit(id) { ok(await sb.from('visits').delete().eq('id', id)) },
 
     async setVote(place, on) {
       const me = await uid()
@@ -136,6 +141,7 @@ export function createSupabaseApi(url, key) {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'reviews', filter: `group_id=eq.${gid}` }, cb)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'categories', filter: `group_id=eq.${gid}` }, cb)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `group_id=eq.${gid}` }, cb)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'visits', filter: `group_id=eq.${gid}` }, cb)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'place_photos', filter: `group_id=eq.${gid}` }, cb)
         .subscribe()
       return () => sb.removeChannel(ch)

@@ -9,6 +9,7 @@ export default function ListView({ places, catMap, onSelect }) {
   const sorted = useMemo(() => {
     const arr = places.map(p => ({ p, d: me && p.lat != null ? distanceKm(me, p) : null }))
     if (sort === 'near') arr.sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9))
+    if (sort === 'visits') arr.sort((a, b) => (b.p.visits?.length || 0) - (a.p.visits?.length || 0))
     if (sort === 'votes') arr.sort((a, b) => (b.p.votes?.length || 0) - (a.p.votes?.length || 0))
     if (sort === 'name') arr.sort((a, b) => a.p.name.localeCompare(b.p.name, 'zh-Hant'))
     return arr
@@ -31,6 +32,7 @@ export default function ListView({ places, catMap, onSelect }) {
           <button className={'pill' + (sort === 'new' ? ' on' : '')} onClick={() => setSort('new')}>最新</button>
           <button className={'pill' + (sort === 'near' ? ' on' : '')} onClick={chooseNear}>離我最近</button>
           <button className={'pill' + (sort === 'votes' ? ' on' : '')} onClick={() => setSort('votes')}>最多人想吃</button>
+          <button className={'pill' + (sort === 'visits' ? ' on' : '')} onClick={() => setSort('visits')}>最常去</button>
           <button className={'pill' + (sort === 'name' ? ' on' : '')} onClick={() => setSort('name')}>店名</button>
         </div>
         <button className="pill accent" onClick={random}>🎲 今天吃什麼</button>
@@ -56,7 +58,7 @@ export default function ListView({ places, catMap, onSelect }) {
                   ? <span className="status" style={{ background: VERDICTS[st.verdict].color }}>{VERDICTS[st.verdict].emoji} {VERDICTS[st.verdict].label}</span>
                   : <span className="status want">想吃</span>}
               </div>
-              <div className="muted small">{[!!p.votes?.length && `🙋 ${p.votes.length}`, !!p.place_photos?.length && `📷 ${p.place_photos.length}`, cat?.name, PRICES[p.price_level]?.label, d != null && fmtDist(d), p.address].filter(Boolean).join(' · ')}</div>
+              <div className="muted small">{[!!p.visits?.length && `去過 ${p.visits.length} 次`, !!p.votes?.length && `🙋 ${p.votes.length}`, !!p.place_photos?.length && `📷 ${p.place_photos.length}`, cat?.name, PRICES[p.price_level]?.label, d != null && fmtDist(d), p.address].filter(Boolean).join(' · ')}</div>
               {!!p.tags?.length && <div className="chips">{p.tags.map(t => <span key={t} className="chip">#{t}</span>)}</div>}
               {(() => { const h = openStatus(p.opening_hours); return h && <div className={'small hours-status ' + (h.open ? 'open' : 'closed')}>🕒 {h.text}</div> })()}
               {!!p.must_try?.length && <div className="note-preview">👍 {p.must_try.join('、')}</div>}
