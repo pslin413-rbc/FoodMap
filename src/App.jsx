@@ -137,7 +137,7 @@ export default function App() {
       </nav>
 
       {selected && !editing && (
-        <PlaceDetail place={selected} cat={catMap[selected.category_id]} user={user} memberName={memberName}
+        <PlaceDetail place={selected} cat={catMap[selected.category_id]} user={user} isAdmin={group?.role === 'admin'} memberName={memberName}
           onClose={() => setSelectedId(null)} onEdit={() => setEditing(selected)}
           onChanged={loadGroupData} flash={flash} />
       )}

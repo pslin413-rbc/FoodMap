@@ -11,8 +11,11 @@ function load() {
 }
 
 export function createLocalApi() {
-  let db = load() || { user: null, groups: [], members: [], categories: [], places: [], reviews: [] }
-  const save = () => localStorage.setItem(KEY, JSON.stringify(db))
+  let db = load() || { user: null, groups: [], members: [], categories: [], places: [], reviews: [], votes: [], photos: [] }
+  db.votes ||= []; db.photos ||= []
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { throw new Error('試玩模式的儲存空間滿了，照片請少放幾張') }
+  }
   const listeners = new Set()
   const notify = () => listeners.forEach(f => f())
   const me = () => db.user?.id
@@ -25,7 +28,7 @@ export function createLocalApi() {
       db.user = { id: uuid(), email: '', display_name: name || '我' }
       save()
     },
-    async signOut() { localStorage.removeItem(KEY); db = load() || { user: null, groups: [], members: [], categories: [], places: [], reviews: [] } },
+    async signOut() { localStorage.removeItem(KEY); db = load() || { user: null, groups: [], members: [], categories: [], places: [], reviews: [], votes: [], photos: [] } },
     async updateProfile(display_name) { db.user.display_name = display_name; save() },
 
     async listGroups() {
@@ -66,7 +69,7 @@ export function createLocalApi() {
 
     async listPlaces(gid) {
       return db.places.filter(p => p.group_id === gid)
-        .map(p => ({ ...p, reviews: db.reviews.filter(r => r.place_id === p.id) }))
+        .map(p => ({ ...p, reviews: db.reviews.filter(r => r.place_id === p.id), votes: db.votes.filter(v => v.place_id === p.id), place_photos: db.photos.filter(f => f.place_id === p.id) }))
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
     },
     async savePlace(p) {
@@ -88,6 +91,20 @@ export function createLocalApi() {
     async deleteReview(placeId) { db.reviews = db.reviews.filter(x => !(x.place_id === placeId && x.user_id === me())); save(); notify() },
 
     async searchPlaces(q, near) { return { source: 'osm', results: await geocode(q, near) } },
+
+    async setVote(place, on) {
+      db.votes = db.votes.filter(v => !(v.place_id === place.id && v.user_id === me()))
+      if (on) db.votes.push({ place_id: place.id, group_id: place.group_id, user_id: me() })
+      save(); notify()
+    },
+    async uploadPhoto(place, blob) {
+      const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob) })
+      db.photos.push({ id: uuid(), place_id: place.id, group_id: place.group_id, user_id: me(), path: dataUrl, created_at: new Date().toISOString() })
+      try { save() } catch (e) { db.photos.pop(); throw e }
+      notify()
+    },
+    async photoUrls(paths) { return Object.fromEntries(paths.map(p => [p, p])) },
+    async deletePhoto(photo) { db.photos = db.photos.filter(f => f.id !== photo.id); save(); notify() },
 
     subscribe(gid, cb) { listeners.add(cb); return () => listeners.delete(cb) }
   }

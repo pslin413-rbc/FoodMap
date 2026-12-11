@@ -107,3 +107,13 @@ export function guessCategory(text, categories) {
   for (const [name, re] of CAT_HINTS) if (re.test(text)) return categories.find(c => c.name === name)?.id || ''
   return ''
 }
+
+// 上傳前把照片縮小成最長邊 1600px 的 JPEG，省流量也省空間
+export async function compressImage(file, max = 1600, quality = 0.82) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null)
+  const src = bmp || await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file) })
+  const w = src.width, h = src.height, k = Math.min(1, max / Math.max(w, h))
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k)
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height)
+  return new Promise(res => c.toBlob(res, 'image/jpeg', quality))
+}

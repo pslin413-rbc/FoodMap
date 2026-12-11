@@ -141,3 +141,14 @@ a { color: inherit; text-decoration: none; }
 .hours-status.open { color: #2a9d5c; } .hours-status.closed { color: #d64545; }
 .week { list-style: none; padding: 8px 12px; margin: 4px 0 8px; background: var(--card); border-radius: 10px; font-size: 13px; line-height: 1.8; }
 .results li > span.small:not(.muted) { color: var(--text-2); }
+.vote-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.btn.vote { background: var(--accent-soft); color: var(--accent); }
+.btn.vote b { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 8px; margin-left: 4px; font-size: 13px; }
+.btn.vote.on { background: var(--accent); color: #fff; } .btn.vote.on b { background: #fff; color: var(--accent); }
+.photo-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.thumb { aspect-ratio: 1; border: 0; border-radius: 10px; background: var(--soft) center/cover no-repeat; padding: 0; }
+.viewer { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; }
+.viewer img { max-width: 100%; max-height: 85%; object-fit: contain; }
+.viewer-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + var(--safe-b)); display: flex; justify-content: space-between; align-items: center; color: #fff; background: rgba(0,0,0,.5); }
+.list > .row.between { flex-wrap: wrap; row-gap: 8px; }
+.list > .row.between > .row { overflow-x: auto; scrollbar-width: none; }

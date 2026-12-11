@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { api } from '../api'
+import Photos from './Photos'
 import { VERDICTS, PRICES, placeStatus, navUrl, openStatus } from '../utils'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-export default function PlaceDetail({ place, cat, user, memberName, onClose, onEdit, onChanged, flash }) {
+export default function PlaceDetail({ place, cat, user, isAdmin, memberName, onClose, onEdit, onChanged, flash }) {
   const mine = place.reviews?.find(r => r.user_id === user.id)
   const others = (place.reviews || []).filter(r => r.user_id !== user.id)
   const st = placeStatus(place)
@@ -18,6 +19,11 @@ export default function PlaceDetail({ place, cat, user, memberName, onClose, onE
   }
   const removeReview = async () => {
     try { await api.deleteReview(place.id); setEditing(false); await onChanged() } catch (e) { flash(e.message) }
+  }
+  const voters = (place.votes || []).map(v => v.user_id)
+  const voted = voters.includes(user.id)
+  const toggleVote = async () => {
+    try { await api.setVote(place, !voted); await onChanged() } catch (e) { flash(e.message) }
   }
   const remove = async () => {
     if (!confirm(`刪除「${place.name}」？`)) return
@@ -65,6 +71,13 @@ export default function PlaceDetail({ place, cat, user, memberName, onClose, onE
           )}
           {place.note && <div className="note">{place.note}</div>}
 
+          {!st.eaten && (
+            <div className="vote-box">
+              <button className={'btn vote' + (voted ? ' on' : '')} onClick={toggleVote}>🙋 {voted ? '我想吃！' : '我也想吃'}<b>{voters.length}</b></button>
+              {!!voters.length && <span className="muted small">{voters.map(u => memberName[u] || '成員').join('、')} 想吃</span>}
+            </div>
+          )}
+
           <div className="row wrap">
             <a className="btn" href={navUrl(place)} target="_blank" rel="noreferrer">🧭 導航</a>
             {place.url && <a className="btn ghost" href={place.url} target="_blank" rel="noreferrer">🔗 開啟連結</a>}
@@ -102,6 +115,8 @@ export default function PlaceDetail({ place, cat, user, memberName, onClose, onE
               <button className="btn big" onClick={() => setEditing(true)}>✅ 我吃過了！</button>
             )
           ) : null}
+
+          <Photos place={place} user={user} isAdmin={isAdmin} memberName={memberName} onChanged={onChanged} flash={flash} />
 
           {!!others.length && <h3>大家的評價</h3>}
           {others.map(r => (
